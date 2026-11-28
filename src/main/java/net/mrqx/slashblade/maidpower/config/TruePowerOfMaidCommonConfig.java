@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @EventBusSubscriber
 public class TruePowerOfMaidCommonConfig {
@@ -62,8 +63,8 @@ public class TruePowerOfMaidCommonConfig {
     @SubscribeEvent
     public static void onServerStartingEvent(ServerStartingEvent event) {
         UNAWAKENED_SOUL_RANGE_MAP.clear();
-        Map<String, Double> unawakenedSoulMap = new HashMap<>(16);
-        UNAWAKENED_SOUL_LIST.get().forEach(chance -> unawakenedSoulMap.put((String) (chance.getFirst()), (Double) (chance.get(1))));
+        Map<String, Double> unawakenedSoulMap = UNAWAKENED_SOUL_LIST.get().stream()
+            .collect(Collectors.toMap(chance -> (String) (chance.getFirst()), chance -> (Double) (chance.get(1)), (a, b) -> b, () -> new HashMap<>(16)));
         List<Map.Entry<String, Double>> sortedList = new ArrayList<>(unawakenedSoulMap.entrySet());
         sortedList.sort(Map.Entry.comparingByValue());
         AtomicDouble total = new AtomicDouble(0);

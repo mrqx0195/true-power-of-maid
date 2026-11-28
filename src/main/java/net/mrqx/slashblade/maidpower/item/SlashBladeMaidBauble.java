@@ -33,6 +33,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public class SlashBladeMaidBauble implements IMaidBauble {
     public interface IPowerfulSlashBladeBauble {
@@ -77,9 +79,7 @@ public class SlashBladeMaidBauble implements IMaidBauble {
         @SubscribeEvent
         public static void onMaidProgressComboEvent(MaidProgressComboEvent event) {
             if (checkBauble(event.getMaid())) {
-                if ((event.getNextCombo().equals(ComboStateRegistry.COMBO_A4.getId())
-                    || event.getNextCombo().equals(ComboStateRegistry.COMBO_A4_EX.getId())
-                    || event.getNextCombo().equals(ComboStateRegistry.AERIAL_RAVE_A3.getId())
+                if ((Stream.of(ComboStateRegistry.COMBO_A4, ComboStateRegistry.COMBO_A4_EX, ComboStateRegistry.AERIAL_RAVE_A3).anyMatch(comboStateComboStateDeferredHolder -> event.getNextCombo().equals(comboStateComboStateDeferredHolder.getId()))
                 )) {
                     event.setCanceled(true);
                 }
@@ -215,13 +215,12 @@ public class SlashBladeMaidBauble implements IMaidBauble {
             }
             BaubleItemHandler handler = maid.getMaidBauble();
             
-            for (int i = 0; i < handler.getSlots(); ++i) {
-                IMaidBauble baubleIn = handler.getBaubleInSlot(i);
-                if (baubleIn instanceof IPowerfulSlashBladeBauble) {
-                    return baubleIn instanceof TruePower;
-                }
-            }
-            return false;
+            return IntStream.range(0, handler.getSlots())
+                .mapToObj(handler::getBaubleInSlot)
+                .filter(baubleIn -> baubleIn instanceof IPowerfulSlashBladeBauble)
+                .findFirst()
+                .filter(baubleIn -> baubleIn instanceof TruePower)
+                .isPresent();
         }
         
         @SubscribeEvent(priority = EventPriority.HIGH)
@@ -300,13 +299,12 @@ public class SlashBladeMaidBauble implements IMaidBauble {
             }
             BaubleItemHandler handler = maid.getMaidBauble();
             
-            for (int i = 0; i < handler.getSlots(); ++i) {
-                IMaidBauble baubleIn = handler.getBaubleInSlot(i);
-                if (baubleIn instanceof IPowerfulSlashBladeBauble) {
-                    return baubleIn instanceof UnlimitedBladeWorks;
-                }
-            }
-            return false;
+            return IntStream.range(0, handler.getSlots())
+                .mapToObj(handler::getBaubleInSlot)
+                .filter(baubleIn -> baubleIn instanceof IPowerfulSlashBladeBauble)
+                .findFirst()
+                .filter(baubleIn -> baubleIn instanceof UnlimitedBladeWorks)
+                .isPresent();
         }
         
         public static void ubwDoSlash(EntityMaid maid, Vec3 pos, float xRot, float yRot, float roll, boolean mute, boolean critical, double damage) {

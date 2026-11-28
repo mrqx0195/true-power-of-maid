@@ -9,31 +9,39 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.event.client.UserPoseOverrider;
+import mods.flammpfeil.slashblade.registry.combo.BladePoseSpace;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
-import net.mrqx.sbr_core.client.layer.LayerSlashEntityBlade;
+import net.mrqx.sbr_core.client.layer.LayerSlashEntityMainBlade;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class LayerMaidBladeRenderer<T extends Mob, M extends EntityModel<T>> extends LayerSlashEntityBlade<T, M> {
+public class LayerMaidBladeRenderer<T extends Mob, M extends EntityModel<T>> extends LayerSlashEntityMainBlade<T, M> {
     public final RenderLayerParent<T, M> parent;
-    
+
     public LayerMaidBladeRenderer(RenderLayerParent<T, M> entityRendererIn) {
         super(entityRendererIn);
         this.parent = entityRendererIn;
+        this.initAsMainLayer();
     }
-    
+
     @Override
     public void renderOffhandItem(PoseStack matrixStack, MultiBufferSource bufferIn, int lightIn, T entity) {
     }
-    
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Override
-    public void setUserPose(PoseStack matrixStack, T entity, float partialTicks, @Nullable ISlashBladeState state) {
+    public void setUserPose(
+        PoseStack matrixStack,
+        T entity,
+        float partialTicks,
+        @Nullable ISlashBladeState state,
+        BladePoseSpace poseSpace
+    ) {
         if (this.parent instanceof IGeoEntityRenderer geoEntityRenderer) {
             ILocationModel model = geoEntityRenderer.getGeoEntity(entity).getGeoModel();
             List<? extends ILocationBone> locators = model.leftWaistBones();
@@ -46,8 +54,10 @@ public class LayerMaidBladeRenderer<T extends Mob, M extends EntityModel<T>> ext
             matrixStack.mulPose(Axis.ZP.rotationDegrees(180));
             matrixStack.translate(-0.35F, -0.8F, -0.5F);
             matrixStack.mulPose(Axis.YP.rotationDegrees(15.0F));
-            
-            float comboRot = UserPoseOverrider.getInterpolatedComboRotation(entity, partialTicks);
+
+            float comboRot = state != null
+                ? UserPoseOverrider.getInterpolatedComboRotation(state, entity, partialTicks)
+                : UserPoseOverrider.getInterpolatedComboRotation(entity, partialTicks);
             if (comboRot != 0f) {
                 matrixStack.mulPose(Axis.YP.rotationDegrees(comboRot));
             }
@@ -75,6 +85,6 @@ public class LayerMaidBladeRenderer<T extends Mob, M extends EntityModel<T>> ext
             matrixStack.translate(-0.3F, -0.2F, -0.5F);
             matrixStack.mulPose(Axis.YP.rotationDegrees(15.0F));
         }
-        super.setUserPose(matrixStack, entity, partialTicks, state);
+        super.setUserPose(matrixStack, entity, partialTicks, state, poseSpace);
     }
 }

@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.mrqx.sbr_core.animation.VanillaConvertedVmdAnimation;
+import net.mrqx.sbr_core.animation.ISlashEntityAnimation;
 import net.mrqx.sbr_core.entity.ISlashBladeEntity;
 
 import javax.annotation.Nullable;
@@ -127,7 +127,7 @@ public class EntityUnlimitedBladeWorks extends LivingEntity implements OwnableEn
     }
     
     @Override
-    public void setCurrentAnimation(@Nullable VanillaConvertedVmdAnimation currentAnimation) {
+    public void setCurrentAnimation(@Nullable ISlashEntityAnimation currentAnimation) {
         if (this.getOwner() instanceof ISlashBladeEntity slashBladeEntity) {
             slashBladeEntity.setCurrentAnimation(currentAnimation);
         } else {
@@ -136,7 +136,7 @@ public class EntityUnlimitedBladeWorks extends LivingEntity implements OwnableEn
     }
     
     @Override
-    public @Nullable VanillaConvertedVmdAnimation getCurrentAnimation() {
+    public @Nullable ISlashEntityAnimation getCurrentAnimation() {
         return this.getOwner() instanceof ISlashBladeEntity slashBladeEntity
             ? slashBladeEntity.getCurrentAnimation()
             : ISlashBladeMaid.super.getCurrentAnimation();

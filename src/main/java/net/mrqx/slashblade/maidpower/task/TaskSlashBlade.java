@@ -1,6 +1,5 @@
 package net.mrqx.slashblade.maidpower.task;
 
-import com.github.tartaricacid.touhoulittlemaid.api.bauble.IMaidBauble;
 import com.github.tartaricacid.touhoulittlemaid.api.task.IAttackTask;
 import com.github.tartaricacid.touhoulittlemaid.api.task.IRangedAttackTask;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
@@ -37,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 public class TaskSlashBlade implements IAttackTask {
     public static final ResourceLocation UID = TruePowerOfMaid.prefix("slashblade_attack");
@@ -126,13 +126,9 @@ public class TaskSlashBlade implements IAttackTask {
     
     private boolean hasSouls(EntityMaid maid) {
         BaubleItemHandler handler = maid.getMaidBauble();
-        for (int i = 0; i < handler.getSlots(); ++i) {
-            IMaidBauble baubleIn = handler.getBaubleInSlot(i);
-            if (baubleIn instanceof SlashBladeMaidBauble) {
-                return true;
-            }
-        }
-        return false;
+        return IntStream.range(0, handler.getSlots())
+            .mapToObj(handler::getBaubleInSlot)
+            .anyMatch(baubleIn -> baubleIn instanceof SlashBladeMaidBauble);
     }
     
     @Override

@@ -7,7 +7,7 @@ import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.mrqx.sbr_core.animation.VanillaConvertedVmdAnimation;
+import net.mrqx.sbr_core.animation.ISlashEntityAnimation;
 import net.mrqx.sbr_core.entity.ISlashBladeEntity;
 import net.mrqx.slashblade.maidpower.event.api.MaidProgressComboEvent;
 import net.mrqx.slashblade.maidpower.item.SlashBladeMaidBauble;
@@ -23,11 +23,11 @@ public interface ISlashBladeMaid extends ISlashBladeEntity {
     }
     
     @Override
-    default void setCurrentAnimation(@Nullable VanillaConvertedVmdAnimation currentAnimation) {
+    default void setCurrentAnimation(@Nullable ISlashEntityAnimation currentAnimation) {
     }
     
     @Override
-    default @Nullable VanillaConvertedVmdAnimation getCurrentAnimation() {
+    default @Nullable ISlashEntityAnimation getCurrentAnimation() {
         return null;
     }
     

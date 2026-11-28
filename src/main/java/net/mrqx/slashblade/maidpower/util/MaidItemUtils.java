@@ -11,10 +11,11 @@ import net.mrqx.slashblade.maidpower.item.PowerfulSlashBladeBaubleItem;
 import net.mrqx.slashblade.maidpower.item.SlashBladeMaidBauble;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class MaidItemUtils {
     public static int getBaubleCountForClass(EntityMaid maid, Class<?> clazz) {
@@ -31,11 +32,9 @@ public class MaidItemUtils {
                 count.set(0);
                 powerfulBaubleFlag.set(true);
                 ItemStack itemStack = handler.getStackInSlot(i);
-                PowerfulSlashBladeBaubleItem.getSouls(itemStack).forEach(itemStack1 -> {
-                    if (clazz.isInstance(BaubleManager.getBauble(itemStack1))) {
-                        count.getAndIncrement();
-                    }
-                });
+                PowerfulSlashBladeBaubleItem.getSouls(itemStack).stream()
+                    .filter(itemStack1 -> clazz.isInstance(BaubleManager.getBauble(itemStack1)))
+                    .forEach(itemStack1 -> count.getAndIncrement());
                 return count.get();
             }
         }
@@ -44,14 +43,10 @@ public class MaidItemUtils {
     
     public static List<ItemStack> getAllSlashBlade(EntityMaid maid) {
         ItemStackHandler maidInv = maid.getMaidInv();
-        List<ItemStack> bladeList = new ArrayList<>();
-        for (int i = 0; i < maidInv.getSlots(); i++) {
-            ItemStack stack = maidInv.getStackInSlot(i);
-            if (BladeStateAccess.of(stack).isPresent()) {
-                bladeList.add(stack);
-            }
-        }
-        return bladeList;
+        return IntStream.range(0, maidInv.getSlots())
+            .mapToObj(maidInv::getStackInSlot)
+            .filter(stack -> BladeStateAccess.of(stack).isPresent())
+            .collect(Collectors.toList());
     }
     
     public static List<ItemStack> getAllSlashBladeUnbroken(EntityMaid maid) {

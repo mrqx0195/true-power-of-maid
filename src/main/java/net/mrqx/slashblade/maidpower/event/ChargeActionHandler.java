@@ -16,6 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 
 import javax.annotation.Nullable;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 @EventBusSubscriber
 public class ChargeActionHandler {
@@ -54,12 +55,14 @@ public class ChargeActionHandler {
     }
     
     public static boolean isJudgementCut(@Nullable ResourceLocation combo) {
-        return Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_SHEATH_JUST.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_SLASH.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_SLASH_AIR.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_SLASH_JUST.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_SLASH_JUST2.getId())
-            || Objects.equals(combo, ComboStateRegistry.JUDGEMENT_CUT_END.getId());
+        return Stream.of(
+            ComboStateRegistry.JUDGEMENT_CUT,
+            ComboStateRegistry.JUDGEMENT_CUT_SHEATH_JUST,
+            ComboStateRegistry.JUDGEMENT_CUT_SLASH,
+            ComboStateRegistry.JUDGEMENT_CUT_SLASH_AIR,
+            ComboStateRegistry.JUDGEMENT_CUT_SLASH_JUST,
+            ComboStateRegistry.JUDGEMENT_CUT_SLASH_JUST2,
+            ComboStateRegistry.JUDGEMENT_CUT_END
+        ).anyMatch(comboStateComboStateDeferredHolder -> Objects.equals(combo, comboStateComboStateDeferredHolder.getId()));
     }
 }

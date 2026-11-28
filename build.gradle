@@ -117,8 +117,9 @@ configurations {
 }
 
 dependencies {
-    implementation "maven.modrinth:slashblade-resharped:${slash_blade_version}"
+//    implementation "maven.modrinth:slashblade-resharped:${slash_blade_version}"
 //    implementation 'com.github.0999312:SlashBlade_Resharped:1.21.1-SNAPSHOT'
+    implementation "blank:SlashBladeResharped:${slash_blade_version}"
     // mrqx`s Slashblade Core
 //    modImplementation "maven.modrinth:2zhQmVfn:${mrqx_slash_blade_core_version}"
     implementation "blank:mrqxs_Slashblade_Core-${minecraft_version}:${mrqx_slash_blade_core_version}"

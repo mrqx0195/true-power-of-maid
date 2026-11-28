@@ -4,6 +4,7 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.mojang.datafixers.kinds.IdF;
 import com.mojang.datafixers.kinds.OptionalBox;
 import mods.flammpfeil.slashblade.capability.slashblade.BladeStateAccess;
+import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -43,7 +44,7 @@ public class MaidSlashBladeAttack {
         if (maid.level().getGameTime() % 4 != 0) {
             return false;
         }
-        if (!SlashBladeAttackUtils.isHoldingSlashBlade(maid)) {
+        if (!SlashBladeAttackUtils.isHoldingComboRootSlashBlade(maid, ComboStateRegistry.STANDBY.getId())) {
             return false;
         }
         NearestVisibleLivingEntities visibleEntities = instance.get(visibleEntitiesAccessor);
