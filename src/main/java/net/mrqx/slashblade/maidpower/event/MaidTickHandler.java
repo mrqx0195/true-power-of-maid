@@ -154,22 +154,22 @@ public class MaidTickHandler {
         }
     }
     
-    public static void handleSuperJudgementCut(EntityMaid maid) {
+    public static boolean handleSuperJudgementCut(EntityMaid maid) {
         LivingEntity target = maid.getTarget();
-        if (target == null
+        if (maid.level().isClientSide() || target == null
             || maid.getPersistentData().getInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY) > 0
             || !MaidJudgementCut.canFight(maid) || !SlashBladeMaidBauble.TruePower.checkBauble(maid)) {
-            return;
+            return false;
         }
         AABB bounds = maid.getBoundingBox().inflate(48.0);
         if (!bounds.intersects(target.getBoundingBox()) || !MaidJudgementCut.canHit(maid, target)) {
-            return;
+            return false;
         }
         ISlashBladeState state = BladeStateAccess.of(maid.getMainHandItem()).orElse(null);
         AttributeInstance reachAttribute = maid.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
         var rank = maid.getData(CapabilityConcentrationRank.RANK_POINT).getRank(maid.level().getGameTime());
         if (state == null || reachAttribute == null || rank == null) {
-            return;
+            return false;
         }
         double bonus = TaskSlashBlade.getRadius(maid) / Math.max(TargetSelector.getResolvedReach(maid), 1) * rank.level / 7;
         var reachBonus = new AttributeModifier(TruePowerOfMaid.prefix("maid_super_judgement_cut_transient_bonus"),
@@ -178,14 +178,14 @@ public class MaidTickHandler {
         double reach = TargetSelector.getResolvedReach(maid) + 32.0;
         reachAttribute.removeModifier(reachBonus);
         if (TargetSelector.distanceSqrBetweenEntity(maid, target) >= reach * reach) {
-            return;
+            return false;
         }
 
         var current = state.resolvCurrentComboStateTicks(maid).getValue();
         var art = state.getSlashArts().doArts(SlashArts.ArtsType.Super, maid);
         if (Objects.equals(art, ComboStateRegistry.NONE.getId()) || current.equals(art)
             || !MaidJudgementCut.cast(maid, state, bounds, reach)) {
-            return;
+            return false;
         }
         maid.getPersistentData().putInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY, 2400);
         maid.level().getEntitiesOfClass(Projectile.class, bounds).stream()
@@ -196,6 +196,7 @@ public class MaidTickHandler {
             })
             .filter(e -> e.distanceToSqr(maid) < reach * reach)
             .forEach(e -> ArrowReflector.doReflect(e, maid));
+        return true;
     }
     
     private static void handleUnlimitedBladeWorks(EntityMaid maid, CompoundTag data) {
