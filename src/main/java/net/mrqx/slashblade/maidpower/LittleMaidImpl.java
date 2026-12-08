@@ -2,24 +2,33 @@ package net.mrqx.slashblade.maidpower;
 
 import com.github.tartaricacid.touhoulittlemaid.api.ILittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.api.LittleMaidExtension;
+import com.github.tartaricacid.touhoulittlemaid.api.entity.ai.IExtraMaidBrain;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.GeckoEntityMaidRenderer;
+import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.ExtraMaidBrainManager;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.task.TaskManager;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.geo.GeoLayerRenderer;
 import com.github.tartaricacid.touhoulittlemaid.item.bauble.BaubleManager;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder;
 import net.mrqx.slashblade.maidpower.client.renderer.GeoLayerMaidBladeRenderer;
 import net.mrqx.slashblade.maidpower.client.renderer.LayerMaidBladeRenderer;
+import net.mrqx.slashblade.maidpower.event.MaidTickHandler;
 import net.mrqx.slashblade.maidpower.init.MaidPowerItems;
 import net.mrqx.slashblade.maidpower.item.SlashBladeMaidBauble;
 import net.mrqx.slashblade.maidpower.task.TaskSlashBlade;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import java.util.List;
+
 @SuppressWarnings("unused")
 @LittleMaidExtension
-public class LittleMaidImpl implements ILittleMaid {
+public class LittleMaidImpl implements ILittleMaid, IExtraMaidBrain {
     public static final SlashBladeMaidBauble.UnawakenedSoul UNAWAKENED_SOUL_BAUBLE = new SlashBladeMaidBauble.UnawakenedSoul();
     public static final SlashBladeMaidBauble.ComboB COMBO_B_BAUBLE = new SlashBladeMaidBauble.ComboB();
     public static final SlashBladeMaidBauble.ComboC COMBO_C_BAUBLE = new SlashBladeMaidBauble.ComboC();
@@ -40,6 +49,22 @@ public class LittleMaidImpl implements ILittleMaid {
     @Override
     public void addMaidTask(TaskManager manager) {
         manager.add(new TaskSlashBlade());
+    }
+
+    @Override
+    public void addExtraMaidBrain(ExtraMaidBrainManager manager) {
+        manager.addExtraMaidBrain(this);
+    }
+
+    @Override
+    public List<Pair<Integer, BehaviorControl<? super EntityMaid>>> getWorkBehaviors() {
+        // After the task's target checks (5), before TLM changes the active shift (99).
+        return List.of(Pair.of(98, BehaviorBuilder.triggerIf(MaidTickHandler::handleSuperJudgementCut)));
+    }
+
+    @Override
+    public List<Pair<Integer, BehaviorControl<? super EntityMaid>>> getRideWorkBehaviors() {
+        return getWorkBehaviors();
     }
     
     @Override
