@@ -202,6 +202,14 @@ public class SlashBladeMaidBauble implements IMaidBauble {
     
     @EventBusSubscriber
     public static class TruePower extends SlashBladeMaidBauble implements IPowerfulSlashBladeBauble {
+        @Override
+        public void onTick(EntityMaid maid, ItemStack baubleItem) {
+            // TLM ticks equipped baubles after the brain has updated its attack target.
+            if (!maid.level().isClientSide()) {
+                MaidTickHandler.handleSuperJudgementCut(maid);
+            }
+        }
+
         @SubscribeEvent
         public static void onPowerBladeEvent(SlashBladeEvent.PowerBladeEvent event) {
             if (event.getUser() instanceof EntityMaid maid && checkBauble(maid)) {

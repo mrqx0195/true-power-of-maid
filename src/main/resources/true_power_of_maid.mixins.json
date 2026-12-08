@@ -4,6 +4,7 @@
   "mixins": [
     "MixinAttackHelper",
     "MixinEntityMaid",
+    "MixinJudgementCutTargets",
     "MixinSlashBladeAttackUtils",
     "MixinTruePowerVoidSlash"
   ],

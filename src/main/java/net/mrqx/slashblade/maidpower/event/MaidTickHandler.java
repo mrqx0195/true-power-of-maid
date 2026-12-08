@@ -10,11 +10,9 @@ import mods.flammpfeil.slashblade.capability.slashblade.ISlashBladeState;
 import mods.flammpfeil.slashblade.entity.IShootable;
 import mods.flammpfeil.slashblade.registry.ComboStateRegistry;
 import mods.flammpfeil.slashblade.registry.ModAttributes;
-import mods.flammpfeil.slashblade.slasharts.JudgementCut;
 import mods.flammpfeil.slashblade.slasharts.SlashArts;
 import mods.flammpfeil.slashblade.util.TargetSelector;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -39,12 +37,12 @@ import net.mrqx.slashblade.maidpower.entity.ai.MaidSlashBladeMove;
 import net.mrqx.slashblade.maidpower.item.SlashBladeMaidBauble;
 import net.mrqx.slashblade.maidpower.task.TaskSlashBlade;
 import net.mrqx.slashblade.maidpower.util.MaidItemUtils;
+import net.mrqx.slashblade.maidpower.util.MaidJudgementCut;
 import net.mrqx.slashblade.maidpower.util.MaidSlashBladeMovementUtils;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 @EventBusSubscriber
@@ -109,9 +107,6 @@ public class MaidTickHandler {
             data.putBoolean(MaidGuardHandler.IS_PRE_ESCAPING, false);
         }
         handleHealthAndExp(maid, state, hasTruePower, hasUnlimitedBladeWorks);
-        if (hasTruePower) {
-            handleSuperJudgementCut(maid, state, data);
-        }
         if (hasUnlimitedBladeWorks) {
             handleUnlimitedBladeWorks(maid, data);
         }
@@ -159,54 +154,48 @@ public class MaidTickHandler {
         }
     }
     
-    private static void handleSuperJudgementCut(EntityMaid maid, ISlashBladeState state, CompoundTag data) {
-        if (data.getInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY) <= 0) {
-            Map.Entry<Integer, ResourceLocation> currentLoc = state.resolvCurrentComboStateTicks(maid);
-            ResourceLocation csLoc = state.getSlashArts().doArts(SlashArts.ArtsType.Super, maid);
-            if (!Objects.equals(csLoc, ComboStateRegistry.NONE.getId()) && !currentLoc.getValue().equals(csLoc)) {
-                data.putInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY, 2400);
-                
-                AttributeInstance entityReachAttributeInstance = maid.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
-                if (entityReachAttributeInstance == null) {
-                    return;
-                }
-                
-                double radius = TaskSlashBlade.getRadius(maid);
-                IConcentrationRank.ConcentrationRanks ranks = maid.getData(CapabilityConcentrationRank.RANK_POINT).getRank(maid.level().getGameTime());
-                if (ranks == null) {
-                    return;
-                }
-                int rank = ranks.level;
-                double bonus = radius / Math.max(TargetSelector.getResolvedReach(maid), 1) * rank / 7;
-                
-                AttributeModifier entityReachBonus = new AttributeModifier(
-                    TruePowerOfMaid.prefix("maid_super_judgement_cut_transient_bonus"), bonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-                
-                entityReachAttributeInstance.addTransientModifier(entityReachBonus);
-                JudgementCut.doJudgementCutSuper(maid);
-                
-                AABB aabb = maid.getBoundingBox().inflate(48.0F);
-                double reach = TargetSelector.getResolvedReach(maid) + 32.0;
-                
-                maid.level().getEntitiesOfClass(Projectile.class, aabb).stream()
-                    .filter(e -> {
-                        Entity owner = (e instanceof IShootable iShootable) ?
-                            iShootable.getShooter() : e.getOwner();
-                        if (owner != null) {
-                            return !owner.equals(maid) &&
-                                !owner.equals(maid.getOwner()) &&
-                                ((owner instanceof OwnableEntity ownable) && Objects.equals(ownable.getOwner(), maid.getOwner()));
-                        } else {
-                            return true;
-                        }
-                    })
-                    .filter(e -> (e.distanceToSqr(maid) < (reach * reach)))
-                    .forEach(e -> ArrowReflector.doReflect(e, maid));
-                
-                
-                entityReachAttributeInstance.removeModifier(entityReachBonus);
-            }
+    public static void handleSuperJudgementCut(EntityMaid maid) {
+        LivingEntity target = maid.getTarget();
+        if (target == null
+            || maid.getPersistentData().getInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY) > 0
+            || !MaidJudgementCut.canFight(maid) || !SlashBladeMaidBauble.TruePower.checkBauble(maid)) {
+            return;
         }
+        AABB bounds = maid.getBoundingBox().inflate(48.0);
+        if (!bounds.intersects(target.getBoundingBox()) || !MaidJudgementCut.canHit(maid, target)) {
+            return;
+        }
+        ISlashBladeState state = BladeStateAccess.of(maid.getMainHandItem()).orElse(null);
+        AttributeInstance reachAttribute = maid.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        var rank = maid.getData(CapabilityConcentrationRank.RANK_POINT).getRank(maid.level().getGameTime());
+        if (state == null || reachAttribute == null || rank == null) {
+            return;
+        }
+        double bonus = TaskSlashBlade.getRadius(maid) / Math.max(TargetSelector.getResolvedReach(maid), 1) * rank.level / 7;
+        var reachBonus = new AttributeModifier(TruePowerOfMaid.prefix("maid_super_judgement_cut_transient_bonus"),
+            bonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        reachAttribute.addTransientModifier(reachBonus);
+        double reach = TargetSelector.getResolvedReach(maid) + 32.0;
+        reachAttribute.removeModifier(reachBonus);
+        if (TargetSelector.distanceSqrBetweenEntity(maid, target) >= reach * reach) {
+            return;
+        }
+
+        var current = state.resolvCurrentComboStateTicks(maid).getValue();
+        var art = state.getSlashArts().doArts(SlashArts.ArtsType.Super, maid);
+        if (Objects.equals(art, ComboStateRegistry.NONE.getId()) || current.equals(art)
+            || !MaidJudgementCut.cast(maid, state, bounds, reach)) {
+            return;
+        }
+        maid.getPersistentData().putInt(SlashBladeAttackUtils.SUPER_JUDGEMENT_CUT_COUNTER_KEY, 2400);
+        maid.level().getEntitiesOfClass(Projectile.class, bounds).stream()
+            .filter(e -> {
+                Entity owner = e instanceof IShootable shootable ? shootable.getShooter() : e.getOwner();
+                return owner == null || (!owner.equals(maid) && !owner.equals(maid.getOwner())
+                    && owner instanceof OwnableEntity ownable && Objects.equals(ownable.getOwner(), maid.getOwner()));
+            })
+            .filter(e -> e.distanceToSqr(maid) < reach * reach)
+            .forEach(e -> ArrowReflector.doReflect(e, maid));
     }
     
     private static void handleUnlimitedBladeWorks(EntityMaid maid, CompoundTag data) {
